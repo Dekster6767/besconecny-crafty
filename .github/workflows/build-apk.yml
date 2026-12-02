@@ -1,0 +1,44 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Create Android project
+        run: flutter create --platforms=android --org com.example --project-name infinite_craft app
+
+      - name: Copy game code
+        run: cp main.dart app/lib/main.dart
+
+      - name: Set app name
+        run: sed -i 's/android:label="[^"]*"/android:label="Бесконечный крафт"/' app/android/app/src/main/AndroidManifest.xml
+
+      - name: Build release APK
+        working-directory: app
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: infinite-craft-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
